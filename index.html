@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clustering study lab</title>
+<meta name="claude:search" content="An interactive study page on K-means and hierarchical agglomerative clustering (HAC). Step through K-means on a scatter plot, compare random starts, read elbow and silhouette charts, view digit centroids, try Euclidean, Manhattan and cosine distances, compare single, complete, average and Ward linkage, and build a dendrogram step by step. Ends with a code cheat sheet and a self-check quiz, like a lab notebook or textbook plate.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600;7..72,700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday study: calm, exact, a textbook plate you can poke
+   IDEA a scientific plate from a stats textbook, where every figure works
+   PICTURE the K-means lab: points snapping to moving centroids, large, first screen
+   COLOUR white ground, ink, prussian blue band, carmine accent, eight cluster inks
+   TYPE Literata display + text, JetBrains Mono for code only
+   LAYOUT blue title band with section links, then lab figure left and steps right; stacks under 860px */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1217);--ink:light-dark(#10131a,#e7e9ee);--mute:light-dark(#555c6b,#a2a9b8);--line:light-dark(#dde1e8,#2a303b);--panel:light-dark(#f4f6f9,#161a22);--blue:light-dark(#0b4f8a,#6cb4ff);--band:light-dark(#0b4f8a,#0c2a47);--red:light-dark(#c1121f,#ff6670);--good:light-dark(#11734b,#4fd19a);
+--c0:light-dark(#c1121f,#ff6670);--c1:light-dark(#0b4f8a,#6cb4ff);--c2:light-dark(#b07800,#f2b93b);--c3:light-dark(#0f7d6c,#3fd1b9);--c4:light-dark(#6a3fa0,#b48cf0);--c5:light-dark(#d9467a,#ff8ab3);--c6:light-dark(#5f7316,#b5cf4a);--c7:light-dark(#8a4b2a,#e39a6f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Literata,Georgia,serif;overflow-x:clip}
+h1,h2,h3{line-height:1.08;letter-spacing:-.02em;text-wrap:balance;margin:0 0 .4em}
+h2{font-size:clamp(26px,3.2vw,36px);font-weight:700}h3{font-size:19px;font-weight:600;letter-spacing:0}
+p{margin:0 0 .9em;max-width:68ch}code,pre,.mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:14px}code{overflow-wrap:anywhere;background:var(--panel);padding:1px 5px;border-radius:4px}
+.band{padding-block:clamp(28px,4vw,60px);padding-inline:max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}.alt{background:var(--panel)}
+.fig{position:relative;min-height:340px}.fig>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+svg text{font-family:Literata,Georgia,serif;font-size:14px;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+button,select,input{font:inherit;font-size:16px;color:inherit}
+.btn{min-height:44px;padding:8px 16px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);cursor:pointer;font-weight:600}.btn:hover{border-color:var(--blue)}.btn:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset:2px}.btn.pri{background:var(--blue);border-color:var(--blue);color:var(--bg)}.btn:active{transform:translateY(1px)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.note{font-size:14px;color:var(--mute)}.grid2{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+.callout{border-left:3px solid var(--red);padding:10px 14px;background:color-mix(in srgb,var(--red) 7%,var(--bg));border-radius:0 8px 8px 0;margin:12px 0}
+pre{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:0 0 12px;line-height:1.5}.alt pre{background:var(--bg)}
+@media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--band);color:#fff;padding-bottom:0}
+.top h1{font-size:clamp(32px,4.6vw,50px);color:#fff;margin-bottom:.25em}
+.top p{color:#dce9f7;font-size:17px;margin-bottom:18px}
+.nav{display:flex;gap:6px;overflow-x:auto;padding-bottom:14px;scrollbar-width:thin}
+.nav a{flex:none;color:#fff;text-decoration:none;font-size:15px;padding:8px 13px;border-radius:999px;border:1px solid rgba(255,255,255,.35);min-height:40px;display:inline-flex;align-items:center}
+.nav a:hover{background:rgba(255,255,255,.14)}
+@media(min-width:900px){.nav{position:sticky;top:0}}
+</style>
+<header class="band top">
+ <div class="wrap">
+  <h1>Clustering, worked by hand</h1>
+  <p>Week 11 of MLP: K-means and hierarchical agglomerative clustering, rebuilt from the two class notebooks so you can run every idea yourself.</p>
+  <nav class="nav" aria-label="Sections">
+   <a href="#kmeans">K-means lab</a><a href="#ninit">Random starts</a><a href="#digits">Digits pipeline</a><a href="#choosek">Choosing k</a><a href="#hac">HAC idea</a><a href="#metrics">Distance metrics</a><a href="#linkage">Linkages</a><a href="#toy">Toy dendrogram</a><a href="#code">Code sheet</a><a href="#quiz">Quiz</a>
+  </nav>
+ </div>
+</header>
+
+<style>
+#kmFig{min-height:min(62vh,520px);border:1px solid var(--line);border-radius:12px;background:var(--bg);cursor:crosshair;touch-action:manipulation}
+.readout{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.readout div{background:var(--panel);border-radius:10px;padding:10px 12px}.readout b{display:block;font-size:clamp(22px,3vw,30px);font-variant-numeric:tabular-nums;line-height:1.1}.readout span{font-size:13px;color:var(--mute)}
+.steps{list-style:none;padding:0;margin:0 0 14px;counter-reset:s}
+.steps li{counter-increment:s;padding:10px 12px 10px 44px;position:relative;border-radius:10px;margin-bottom:6px;border:1.5px solid transparent}
+.steps li::before{content:counter(s);position:absolute;left:12px;top:10px;width:22px;height:22px;border-radius:50%;background:var(--line);display:grid;place-items:center;font-size:13px;font-weight:700}
+.steps li.on{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 8%,var(--bg))}.steps li.on::before{background:var(--blue);color:var(--bg)}
+.kctl{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+input[type=range]{accent-color:var(--red);width:180px;height:32px}
+#kmMsg{min-height:3.2em}
+</style>
+<section class="band" id="kmeans">
+ <div class="wrap grid2">
+  <div>
+   <div class="fig" id="kmFig"><svg id="kmSvg" role="img" aria-label="K-means scatter plot"></svg></div>
+   <p class="note" style="margin-top:8px">Sample data, generated in your browser. Tap the plot to add a point.</p>
+  </div>
+  <div>
+   <h2>K-means, one move at a time</h2>
+   <div class="readout"><div><span>Iteration</span><b id="kmIt">0</b></div><div><span>SSE (inertia_)</span><b id="kmSse">–</b></div><div><span>Points</span><b id="kmN">0</b></div></div>
+   <ol class="steps" id="kmSteps">
+    <li>Pick <i>k</i> data points at random as starting centroids. This is <code>init="random"</code>.</li>
+    <li>Assign every point to its nearest centroid.</li>
+    <li>Move each centroid to the mean of its points.</li>
+    <li>Repeat 2 and 3 until no point changes cluster, or <code>max_iter</code> runs out.</li>
+   </ol>
+   <p id="kmMsg" class="note" aria-live="polite"></p>
+   <div class="kctl"><label for="kmK">Clusters <i>k</i> = <b id="kmKv">4</b></label><input type="range" id="kmK" min="1" max="8" value="4"></div>
+   <div class="row"><button class="btn pri" id="kmStep">Next step</button><button class="btn" id="kmRun">Run to the end</button><button class="btn" id="kmInit">New random start</button><button class="btn" id="kmData">New data</button></div>
+  </div>
+ </div>
+</section>
+
+<style>
+#niFig{min-height:150px}
+</style>
+<section class="band alt" id="ninit">
+ <div class="wrap grid2">
+  <div>
+   <h2>Why the notebook sets <code>n_init=50</code></h2>
+   <p>K-means only ever goes downhill from where it starts, so a bad start can leave it stuck in a local minimum. The fix is to run it many times from different random starts and keep the run with the lowest SSE. <code>n_init</code> is how many runs; <code>random_state</code> fixes the random choices so you get the same answer every time.</p>
+   <pre>kmeans_kwargs = {
+    "init": "random",   # start from k random data points
+    "n_init": 50,       # 50 full runs, keep the lowest SSE
+    "max_iter": 500,    # cap on assign/update rounds per run
+    "random_state": 0,  # reproducible randomness
+}</pre>
+  </div>
+  <div>
+   <h3>Try it on the lab data</h3>
+   <p class="note">Runs K-means 20 times with the current <i>k</i>. Each dot is one run's final SSE; the red one is the run <code>KMeans</code> would keep.</p>
+   <div class="fig" id="niFig"><svg id="niSvg" role="img" aria-label="SSE of 20 random starts"></svg></div>
+   <p id="niMsg" class="note" aria-live="polite"></p>
+   <div class="row"><button class="btn pri" id="niRun">Run 20 starts</button><button class="btn" id="niBest" disabled>Show best in the lab</button></div>
+  </div>
+ </div>
+</section>
+
+<style>
+.cents{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.cent{background:var(--panel);border-radius:10px;padding:8px}
+.px{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;border-radius:4px;overflow:hidden}
+.cent p{font-size:13px;margin:6px 0 0;line-height:1.35}.cent b{font-size:18px}
+@media(max-width:520px){.cents{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section class="band" id="digits">
+ <div class="wrap grid2">
+  <div>
+   <h2>The digits pipeline: ten centroids that look like digits</h2>
+   <p><code>load_digits()</code> gives 1797 images of handwritten digits, about 180 per class across 10 classes. Each image is 8×8 pixels flattened into 64 features, each from 0 to 16. The notebook scales every feature to [0, 1] with <code>MinMaxScaler</code>, then clusters with <code>KMeans(n_clusters=10)</code>, both inside one <code>Pipeline</code>.</p>
+   <pre>pipeline = Pipeline([("Preprocess", MinMaxScaler()),
+                     ("Clustering", KMeans(n_clusters=10, **kmeans_kwargs))])
+pipeline.fit(digits.data)
+cluster_centers = pipeline[-1].cluster_centers_   # shape (10, 64)
+cluster_centers.reshape(10, 8, 8)                 # back to images</pre>
+   <p><code>pipeline[-1]</code> is the last step, the fitted <code>KMeans</code>. Each centroid is the average image of its cluster, so reshaping it to 8×8 shows a blurry "typical" digit.</p>
+   <div class="callout">K-means never sees the labels. The captions here compare each cluster with the true digits afterwards. In this run the <b>1s split up</b>: 99 of them sit in a cluster with 103 eights, so clusters don't map one-to-one to digits.</div>
+  </div>
+  <div>
+   <h3>Centroids from the notebook's exact settings</h3>
+   <div class="cents" id="cents"></div>
+   <p class="note" style="margin-top:8px">Re-run with <code>random_state=0</code>. Caption: most common true digit, and what share of the cluster it makes up.</p>
+  </div>
+ </div>
+</section>
+
+<style>
+.charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.chart .fig{min-height:280px}
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden}.seg button{border:0;background:var(--bg);padding:8px 14px;min-height:44px;cursor:pointer}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}
+.formula{font-size:18px;text-align:center;padding:10px;background:var(--panel);border-radius:10px;margin:8px 0 12px}
+@media(max-width:760px){.charts{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band alt" id="choosek">
+ <div class="wrap">
+  <h2>Choosing k when you don't know it</h2>
+  <p>The notebook pretends it doesn't know there are 10 digits and tries two ways to find <i>k</i>. Both point to <b>k = 9</b>.</p>
+  <div class="row" style="margin-bottom:16px"><div class="seg" role="group" aria-label="Dataset"><button id="dsDig" aria-pressed="true">Digits (notebook)</button><button id="dsLab" aria-pressed="false">Lab data (live)</button></div></div>
+  <div class="charts">
+   <div class="chart">
+    <h3>Elbow: SSE against k</h3>
+    <div class="fig"><svg id="elSvg" role="img" aria-label="Elbow chart"></svg></div>
+    <p>SSE always falls as <i>k</i> grows, since more centroids mean shorter distances. Look for the bend where extra clusters stop paying off. The notebook reads a slight elbow at <b>k = 9</b>; SSE comes from <code>kmeans.inertia_</code>.</p>
+   </div>
+   <div class="chart">
+    <h3>Silhouette score against k</h3>
+    <div class="fig"><svg id="siSvg" role="img" aria-label="Silhouette chart"></svg></div>
+    <div class="formula"><i>s</i>(i) = (<i>b</i> − <i>a</i>) / max(<i>a</i>, <i>b</i>)</div>
+    <p class="note"><i>a</i> = mean distance from point i to the rest of its own cluster; <i>b</i> = mean distance to the nearest other cluster. Scores run from −1 to 1; higher means tighter, better separated clusters. <code>silhouette_score</code> averages over all points, and it needs at least 2 clusters, which is why the loop starts at <code>range(2, 15)</code>.</p>
+   </div>
+  </div>
+  <div class="callout" id="kNote">Pick k with the highest silhouette: <code>np.argmax(sil_coef_digits) + 2</code> gives <b>9</b> (the +2 is because the list starts at k = 2). The notebook's guess is that similar digits such as 1 and 7 merge. Two things worth noticing: the scores for k = 9 to 14 differ only in the third decimal, so the peak is shallow; and the notebook scores <code>digits.data</code> (unscaled) while clustering the scaled data. Scoring the scaled data still gives 9 here, but keep the two consistent in your own work.</div>
+ </div>
+</section>
+
+<style>
+.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.card{background:var(--panel);border-radius:12px;padding:16px 18px}
+.mini{min-height:170px}
+@media(max-width:700px){.duo{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="hac">
+ <div class="wrap">
+  <h2>Hierarchical clustering builds a tree, not one answer</h2>
+  <p>Clustering groups objects with similar attributes: points in one cluster are closer to each other than to points in other clusters. Hierarchical clustering records every grouping from "all separate" to "all together", so you choose the number of clusters after the fact.</p>
+  <div class="duo">
+   <div class="card"><h3>Agglomerative (bottom-up): HAC</h3><div class="fig mini"><svg id="agSvg" aria-hidden="true"></svg></div><p>Start with every point as its own cluster. Repeatedly merge the two closest clusters until one remains.</p></div>
+   <div class="card"><h3>Divisive (top-down)</h3><div class="fig mini"><svg id="dvSvg" aria-hidden="true"></svg></div><p>Start with all the data as one cluster and split it into smaller clusters at each step.</p></div>
+  </div>
+  <h3 style="margin-top:22px">The HAC algorithm from the notebook</h3>
+  <ol><li>Calculate the distance matrix between pairs of clusters (each point starts as a cluster).</li><li>While not everything is in one cluster: find the two closest clusters and merge them.</li></ol>
+  <p>"Closest" needs two choices: a <b>metric</b> for distance between points, and a <b>linkage</b> for distance between groups of points. The next two sections cover each.</p>
+ </div>
+</section>
+
+<style>
+#mFig{min-height:400px;border:1px solid var(--line);border-radius:12px;background:var(--bg);touch-action:none}
+.vals{display:grid;gap:8px}.val{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:10px;padding:10px 12px;border-radius:10px;background:var(--bg);border-left:4px solid var(--c)}
+.val b{font-size:24px;font-variant-numeric:tabular-nums;white-space:nowrap}.val small{display:block;color:var(--mute);font-size:13px}
+.pin{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}.pin label{font-size:13px;color:var(--mute)}.pin input{width:100%;min-height:44px;padding:6px 8px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg)}
+</style>
+<section class="band alt" id="metrics">
+ <div class="wrap grid2">
+  <div>
+   <div class="fig" id="mFig"><svg id="mSvg" role="img" aria-label="Two points and three distances"></svg></div>
+   <p class="note" style="margin-top:8px">Drag the two points, or type coordinates below.</p>
+   <div class="pin"><div><label for="ax">A x₁</label><input id="ax" type="number" step="0.5" value="8"></div><div><label for="ay">A x₂</label><input id="ay" type="number" step="0.5" value="3"></div><div><label for="bx">B x₁</label><input id="bx" type="number" step="0.5" value="1"></div><div><label for="by">B x₂</label><input id="by" type="number" step="0.5" value="6"></div></div>
+  </div>
+  <div>
+   <h2>Three ways to measure distance</h2>
+   <div class="vals">
+    <div class="val" style="--c:var(--c1)"><div>Euclidean<small>√Σ(x<sub>l</sub><sup>(i)</sup> − x<sub>l</sub><sup>(j)</sup>)²: the straight line</small></div><b id="vE"></b></div>
+    <div class="val" style="--c:var(--c2)"><div>Manhattan<small>Σ|x<sub>l</sub><sup>(i)</sup> − x<sub>l</sub><sup>(j)</sup>|: walk along the grid</small></div><b id="vM"></b></div>
+    <div class="val" style="--c:var(--c0)"><div>Cosine distance<small>1 − (x<sup>(i)</sup>·x<sup>(j)</sup>) / (‖x<sup>(i)</sup>‖ ‖x<sup>(j)</sup>‖) = 1 − cos θ</small></div><b id="vC"></b></div>
+   </div>
+   <p style="margin-top:14px">A metric generalises distance and must be <b>non-negative</b>, <b>symmetric</b> (d(A,B) = d(B,A)), and obey the <b>triangle inequality</b> (d(A,C) ≤ d(A,B) + d(B,C)).</p>
+   <p class="note">Cosine distance looks only at the angle from the origin: slide B along its ray and it stays the same. Strictly, it can break the triangle inequality, so it is a dissimilarity rather than a true metric, though it is used the same way.</p>
+  </div>
+ </div>
+</section>
+
+<style>
+#lFig{min-height:330px;border:1px solid var(--line);border-radius:12px}
+.ltab{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.ltab button{min-height:64px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);cursor:pointer;text-align:left;padding:8px 10px}
+.ltab button span{display:block;font-size:13px;color:var(--mute)}.ltab button b{font-size:20px;font-variant-numeric:tabular-nums}
+.ltab button[aria-pressed=true]{border-color:var(--red);background:color-mix(in srgb,var(--red) 8%,var(--bg))}
+@media(max-width:520px){.ltab{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section class="band" id="linkage">
+ <div class="wrap">
+  <h2>Linkage: how far apart are two groups?</h2>
+  <p>Linkage is the strategy for turning point-to-point distances into a cluster-to-cluster distance. Pick one to see which pairs it uses for clusters r₁ (red) and r₂ (blue).</p>
+  <div class="ltab" id="ltab"></div>
+  <div class="grid2">
+   <div><div class="fig" id="lFig"><svg id="lSvg" role="img" aria-label="Two clusters and the linkage distance"></svg></div><div class="row" style="margin-top:10px"><button class="btn" id="lShuf">New clusters</button></div></div>
+   <div id="lText"></div>
+  </div>
+ </div>
+</section>
+
+<style>
+.toyctl{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:14px}
+select{min-height:44px;padding:6px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg)}
+.toy3{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:20px}
+#tFig,#dFig{min-height:320px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.mat{border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px;margin-top:6px}.mat th,.mat td{padding:6px 9px;border:1px solid var(--line);text-align:right;white-space:nowrap}.mat th{background:var(--panel);font-weight:600}.mat td.min{background:color-mix(in srgb,var(--red) 18%,var(--bg));font-weight:700}
+.datat{border-collapse:collapse;font-variant-numeric:tabular-nums}.datat td,.datat th{padding:4px 12px;border-bottom:1px solid var(--line);text-align:right}
+#cut{width:100%;max-width:520px}
+@media(max-width:860px){.toy3{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band alt" id="toy">
+ <div class="wrap">
+  <h2>The toy dataset, merged step by step</h2>
+  <p>The notebook's five points, normalised with <code>normalize(X)</code> and drawn as a dendrogram with Ward linkage. Step through the merges, or drag the cut line: cutting the tree at a height gives you that many clusters.</p>
+  <div class="toyctl">
+   <label for="tSrc">Data</label><select id="tSrc"><option value="norm">normalize(X), as in the notebook</option><option value="raw">raw X</option></select>
+   <label for="tLink">Linkage</label><select id="tLink"><option value="ward">ward</option><option value="single">single</option><option value="complete">complete</option><option value="average">average</option></select>
+   <button class="btn" id="tBack">Back</button><button class="btn pri" id="tNext">Merge next</button>
+  </div>
+  <div class="toy3">
+   <div><div class="fig" id="tFig"><svg id="tSvg" role="img" aria-label="Toy points"></svg></div></div>
+   <div><div class="fig" id="dFig"><svg id="dSvg" role="img" aria-label="Dendrogram"></svg></div>
+    <label for="cut" class="note" style="display:block;margin-top:8px">Cut height: <b id="cutV"></b>, giving <b id="cutK"></b></label><input type="range" id="cut" min="0" max="1000" value="1000"></div>
+  </div>
+  <div class="grid2" style="margin-top:18px">
+   <div><h3 id="mTitle">Distance matrix</h3><div class="scroll" id="mat"></div><p id="tMsg" class="note" style="margin-top:8px" aria-live="polite"></p></div>
+   <div>
+    <h3>The data</h3>
+    <div class="scroll"><table class="datat"><thead><tr><th>point</th><th>x₁</th><th>x₂</th><th>normalised</th></tr></thead><tbody id="tData"></tbody></table></div>
+    <p class="note" style="margin-top:10px"><code>normalize</code> rescales each <b>row</b> to length 1, so only a point's direction is left: every point lands on the unit circle. That is why points 1 and 2 end up almost on top of each other. It is not the same as <code>MinMaxScaler</code>, which rescales each <b>column</b>.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<style>
+.api{border-collapse:collapse;width:100%}.api th,.api td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}.api th{font-size:14px;color:var(--mute);font-weight:600}.api td:first-child{width:38%}
+.copy{float:right;min-height:36px;padding:4px 12px;font-size:14px}
+@media(max-width:600px){.api thead{display:none}.api tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.api td{border:0;padding:3px 0;width:auto!important}}
+</style>
+<section class="band" id="code">
+ <div class="wrap">
+  <h2>Code sheet: every call used in the notebooks</h2>
+  <div class="scroll"><table class="api"><thead><tr><th>Call</th><th>What it does</th></tr></thead><tbody>
+   <tr><td><code>load_digits()</code></td><td>1797 images, 8×8 = 64 features each, values 0–16. Features in <code>.data</code>, labels in <code>.target</code>.</td></tr>
+   <tr><td><code>KMeans(n_clusters, init, n_init, max_iter, random_state)</code></td><td>K-means. <code>init="random"</code> starts from random data points; <code>n_init</code> full runs, best SSE kept.</td></tr>
+   <tr><td><code>.cluster_centers_</code></td><td>Centroids, shape (k, n_features).</td></tr>
+   <tr><td><code>.inertia_</code></td><td>SSE: sum of squared distances from each point to its centroid.</td></tr>
+   <tr><td><code>.labels_</code></td><td>Cluster index for each training point.</td></tr>
+   <tr><td><code>MinMaxScaler().fit_transform(X)</code></td><td>Scales each feature (column) to [0, 1].</td></tr>
+   <tr><td><code>Pipeline([("Preprocess", …), ("Clustering", …)])</code></td><td>Chains steps; <code>fit</code> runs them in order. <code>pipeline[-1]</code> gets the last step.</td></tr>
+   <tr><td><code>silhouette_score(X, labels)</code></td><td>Mean silhouette over all points, from −1 to 1. Needs k ≥ 2.</td></tr>
+   <tr><td><code>normalize(X)</code></td><td>Scales each sample (row) to unit L2 length.</td></tr>
+   <tr><td><code>shc.linkage(X, method="ward")</code></td><td>Runs HAC in SciPy; returns the merge table (n − 1 rows: cluster a, cluster b, height, size).</td></tr>
+   <tr><td><code>shc.dendrogram(Z)</code></td><td>Plots the tree from a linkage table.</td></tr>
+   <tr><td><code>AgglomerativeClustering</code></td><td>HAC in <code>sklearn.cluster</code>; takes <code>n_clusters</code> and <code>linkage</code> ("ward", "complete", "average", "single").</td></tr>
+  </tbody></table></div>
+  <h3 style="margin-top:24px">Both workflows, end to end <button class="btn copy" id="cpy">Copy</button></h3>
+  <pre id="allcode">from sklearn.cluster import KMeans
+from sklearn.datasets import load_digits
+from sklearn.metrics import silhouette_score
+from sklearn.preprocessing import MinMaxScaler, normalize
+from sklearn.pipeline import Pipeline
+import numpy as np, scipy.cluster.hierarchy as shc
+
+digits = load_digits()
+kw = {"init": "random", "n_init": 50, "max_iter": 500, "random_state": 0}
+scaled = MinMaxScaler().fit_transform(digits.data)
+
+sse = [KMeans(n_clusters=k, **kw).fit(scaled).inertia_ for k in range(1, 12)]   # elbow
+sil = [silhouette_score(digits.data, KMeans(n_clusters=k, **kw).fit(scaled).labels_)
+       for k in range(2, 15)]
+print(np.argmax(sil) + 2)   # 9
+
+X = np.array([(8,3), (5,3), (6,4), (1,6), (2,8)])
+Z = shc.linkage(normalize(X), method="ward")
+shc.dendrogram(Z)</pre>
+ </div>
+</section>
+
+<style>
+.q{background:var(--bg);border-radius:12px;padding:16px 18px;margin-bottom:14px;border:1px solid var(--line)}
+.q h3{font-size:17px;font-weight:600;line-height:1.4}
+.opts{display:grid;gap:8px}.opts button{text-align:left;min-height:44px;padding:9px 14px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);cursor:pointer}
+.opts button:hover:not(:disabled){border-color:var(--blue)}.opts button.ok{border-color:var(--good);background:color-mix(in srgb,var(--good) 12%,var(--bg))}.opts button.no{border-color:var(--red);background:color-mix(in srgb,var(--red) 10%,var(--bg))}
+.ex{margin-top:10px;font-size:15px;display:none}.q.done .ex{display:block}
+.score{font-size:clamp(24px,3vw,32px);font-weight:700}
+</style>
+<section class="band alt" id="quiz">
+ <div class="wrap">
+  <div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="margin:0">Check yourself</h2><div class="row"><span class="score" id="score">0 / 0</span><button class="btn" id="qReset">Start over</button></div></div>
+  <p class="note">Every question comes from what the notebooks cover. Pick an answer to see why.</p>
+  <div id="qs"></div>
+ </div>
+</section>
+
+<footer class="band" style="padding-block:24px"><div class="wrap note">Built from MLP Week 11 notebooks: K_meansDemo and HACDemo. Digit and toy-dataset figures were re-computed with scikit-learn and SciPy using the notebooks' settings.</div></footer>
+
+<script>
+{
+const R={"centroids":[[0.0,0.118,0.637,0.902,0.486,0.061,-0.0,-0.0,0.011,0.328,0.857,0.789,0.731,0.202,0.001,0.0,0.006,0.285,0.507,0.384,0.76,0.223,0.001,0.0,-0.0,0.064,0.176,0.438,0.784,0.16,0.003,-0.0,0.0,0.003,0.098,0.619,0.669,0.091,0.0,0.0,-0.0,0.016,0.279,0.703,0.484,0.148,0.053,0.002,-0.0,0.075,0.687,0.858,0.745,0.697,0.479,0.085,-0.0,0.103,0.649,0.904,0.844,0.772,0.56,0.185],[0.0,0.003,0.264,0.821,0.704,0.184,0.002,-0.0,-0.0,0.055,0.789,0.836,0.713,0.711,0.06,0.0,-0.0,0.233,0.888,0.328,0.132,0.757,0.221,0.0,-0.0,0.353,0.79,0.127,0.014,0.567,0.432,-0.0,0.0,0.42,0.718,0.054,0.002,0.551,0.511,0.0,-0.0,0.22,0.83,0.104,0.093,0.709,0.365,-0.0,-0.0,0.05,0.819,0.623,0.647,0.831,0.155,0.002,-0.0,0.001,0.262,0.849,0.834,0.343,0.02,0.001],[0.0,0.0,0.019,0.443,0.748,0.121,0.009,0.004,0.0,0.001,0.203,0.857,0.533,0.095,0.064,0.026,0.0,0.04,0.664,0.725,0.272,0.328,0.245,0.044,0.006,0.314,0.921,0.371,0.429,0.674,0.418,0.018,0.0,0.637,0.926,0.586,0.801,0.901,0.391,0.0,0.024,0.402,0.724,0.766,0.922,0.676,0.099,-0.0,0.007,0.069,0.185,0.48,0.875,0.266,0.001,-0.0,-0.0,0.003,0.023,0.493,0.772,0.115,-0.0,-0.0],[0.0,0.074,0.544,0.911,0.877,0.438,0.035,-0.0,0.006,0.261,0.788,0.569,0.701,0.75,0.117,0.001,0.003,0.118,0.229,0.223,0.735,0.618,0.053,0.0,-0.0,0.004,0.059,0.516,0.865,0.422,0.02,-0.0,0.0,0.004,0.042,0.288,0.735,0.765,0.165,0.0,-0.0,0.028,0.09,0.043,0.262,0.774,0.394,0.001,-0.0,0.057,0.461,0.414,0.536,0.854,0.38,0.013,-0.0,0.052,0.594,0.933,0.883,0.555,0.117,0.026],[0.0,0.014,0.249,0.743,0.77,0.336,0.028,-0.0,0.004,0.053,0.52,0.846,0.786,0.621,0.099,0.0,-0.0,0.077,0.526,0.737,0.764,0.595,0.065,0.0,-0.0,0.063,0.455,0.88,0.886,0.311,0.014,-0.0,0.0,0.054,0.495,0.924,0.809,0.138,0.001,0.0,-0.0,0.077,0.652,0.75,0.754,0.26,0.013,-0.0,0.002,0.054,0.597,0.721,0.749,0.356,0.041,0.0,0.004,0.012,0.262,0.753,0.789,0.305,0.05,0.001],[0.0,0.0,0.002,0.117,0.688,0.797,0.269,0.018,0.0,0.003,0.125,0.561,0.861,0.793,0.331,0.021,0.0,0.1,0.549,0.773,0.753,0.815,0.245,0.011,0.0,0.241,0.747,0.736,0.819,0.847,0.163,0.0,0.0,0.129,0.418,0.459,0.736,0.783,0.13,0.0,0.0,0.05,0.125,0.234,0.735,0.74,0.073,-0.0,0.0,0.004,0.02,0.193,0.786,0.72,0.106,-0.0,0.0,0.0,0.0,0.124,0.709,0.666,0.108,-0.0],[0.0,0.137,0.624,0.835,0.884,0.784,0.274,0.003,0.003,0.285,0.934,0.787,0.545,0.443,0.157,0.003,0.007,0.38,0.909,0.37,0.123,0.07,0.014,0.0,0.007,0.353,0.897,0.767,0.49,0.146,0.01,-0.0,0.0,0.138,0.507,0.627,0.642,0.346,0.045,0.0,-0.0,0.019,0.087,0.303,0.619,0.437,0.048,-0.0,0.0,0.05,0.314,0.592,0.76,0.327,0.028,-0.0,-0.0,0.116,0.676,0.905,0.492,0.067,0.001,-0.0],[0.0,0.024,0.407,0.782,0.741,0.355,0.042,0.001,0.002,0.164,0.875,0.575,0.589,0.648,0.082,0.0,-0.0,0.271,0.803,0.277,0.434,0.697,0.119,0.0,-0.0,0.156,0.655,0.74,0.824,0.758,0.166,-0.0,0.0,0.022,0.201,0.381,0.418,0.709,0.308,0.0,-0.0,0.014,0.144,0.121,0.102,0.684,0.405,0.003,-0.0,0.048,0.503,0.352,0.296,0.765,0.375,0.009,-0.0,0.019,0.401,0.843,0.906,0.622,0.144,0.007],[0.0,0.0,0.072,0.702,0.596,0.089,0.0,-0.0,-0.0,0.004,0.449,0.91,0.387,0.052,0.002,0.0,-0.0,0.048,0.779,0.592,0.058,0.007,0.0,0.0,-0.0,0.153,0.851,0.506,0.242,0.121,0.007,-0.0,0.0,0.252,0.917,0.807,0.766,0.643,0.194,0.0,-0.0,0.117,0.907,0.666,0.349,0.637,0.571,0.038,-0.0,0.011,0.643,0.789,0.339,0.708,0.681,0.048,-0.0,-0.0,0.09,0.671,0.944,0.821,0.289,0.011],[0.0,0.02,0.31,0.812,0.881,0.683,0.309,0.063,-0.0,0.07,0.669,0.718,0.651,0.784,0.339,0.045,-0.0,0.072,0.338,0.144,0.431,0.719,0.209,0.014,-0.0,0.063,0.309,0.407,0.763,0.757,0.32,0.005,0.0,0.103,0.543,0.819,0.917,0.667,0.283,0.0,-0.0,0.069,0.322,0.723,0.691,0.224,0.034,-0.0,-0.0,0.006,0.19,0.771,0.391,0.022,0.001,-0.0,-0.0,0.014,0.388,0.752,0.156,0.017,0.002,-0.0]],"maj":[{"digit":2,"purity":0.846,"size":175},{"digit":0,"purity":0.989,"size":179},{"digit":4,"purity":0.982,"size":168},{"digit":3,"purity":0.871,"size":178},{"digit":8,"purity":0.454,"size":227},{"digit":1,"purity":0.604,"size":91},{"digit":5,"purity":0.907,"size":150},{"digit":9,"purity":0.567,"size":245},{"digit":6,"purity":0.973,"size":182},{"digit":7,"purity":0.861,"size":202}],"sse":[8572.041642123628,7596.204827677873,6876.970420089994,6403.88200706857,5963.840266308343,5597.408763504122,5316.1695705004695,5038.927762585028,4793.421575033586,4646.987130460755,4515.333846486319],"sil":[0.11824396471614179,0.12599334242255583,0.12813085075853536,0.13608924306926312,0.1515899984671953,0.16345505849733974,0.17892672399169185,0.18930320841832263,0.18248657913361274,0.18273066434240534,0.18287515502866541,0.18544011704705227,0.1882506348885993],"sil_scaled":[0.11943210390295136,0.12524871366709425,0.12714516164514544,0.13519247270911644,0.1503821340380963,0.1624843505720703,0.1781743961042887,0.18822175821131393,0.1811502770709552,0.1810220594280696,0.1811752573886721,0.18390509546527917,0.18699591058568368],"best_k_sil":9,"scaledX":[[0.9363,0.3511],[0.8575,0.5145],[0.8321,0.5547],[0.1644,0.9864],[0.2425,0.9701]],"link":{"single":{"raw":[[1.0,2.0,1.4142135623730951,2.0],[0.0,5.0,2.23606797749979,3.0],[3.0,4.0,2.23606797749979,2.0],[6.0,7.0,5.0,5.0]],"norm":[[1.0,2.0,0.04757861443048619,2.0],[3.0,4.0,0.07980878979003504,2.0],[0.0,5.0,0.1813991938679285,3.0],[6.0,7.0,0.7211933535523692,5.0]]},"complete":{"raw":[[1.0,2.0,1.4142135623730951,2.0],[3.0,4.0,2.23606797749979,2.0],[0.0,5.0,3.0,3.0],[6.0,7.0,7.810249675906654,5.0]],"norm":[[1.0,2.0,0.04757861443048619,2.0],[3.0,4.0,0.07980878979003504,2.0],[0.0,5.0,0.22873036640641647,3.0],[6.0,7.0,0.9997223635843813,5.0]]},"average":{"raw":[[1.0,2.0,1.4142135623730951,2.0],[3.0,4.0,2.23606797749979,2.0],[0.0,5.0,2.618033988749895,3.0],[6.0,7.0,6.216498955540459,5.0]],"norm":[[1.0,2.0,0.04757861443048619,2.0],[3.0,4.0,0.07980878979003504,2.0],[0.0,5.0,0.2050647801371725,3.0],[6.0,7.0,0.8416058533299905,5.0]]},"ward":{"raw":[[1.0,2.0,1.4142135623730951,2.0],[3.0,4.0,2.23606797749979,2.0],[0.0,5.0,2.9439202887759492,3.0],[6.0,7.0,9.39858145324779,5.0]],"norm":[[1.0,2.0,0.04757861443048619,2.0],[3.0,4.0,0.07980878979003504,2.0],[0.0,5.0,0.23677188146228487,3.0],[6.0,7.0,1.3018742184592578,5.0]]}},"shape":[1797,64],"pixmax":16.0};
+const $=id=>document.getElementById(id);
+const NS='http://www.w3.org/2000/svg';
+const C=i=>`var(--c${i%8})`;
+const f2=v=>(+v).toFixed(2), f3=v=>(+v).toFixed(3);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let seed=20251;
+const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+const gauss=()=>{const u=rnd()||1e-9,v=rnd();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
+const d2=(a,b)=>(a.x-b.x)**2+(a.y-b.y)**2;
+function observe(el,fn){const ro=new ResizeObserver(()=>fn());ro.observe(el);return ro}
+
+/* ---------- K-means core ---------- */
+function makeData(){
+  const nb=3+Math.floor(rnd()*3),P=[];
+  const cs=[];
+  for(let b=0;b<nb;b++){let c,ok=false,t=0;while(!ok&&t<200){c={x:.15+rnd()*.7,y:.15+rnd()*.7};ok=cs.every(o=>d2(o,c)>.06);t++}cs.push(c);
+    const sd=.045+rnd()*.035,n=30+Math.floor(rnd()*20);
+    for(let i=0;i<n;i++)P.push({x:Math.min(.98,Math.max(.02,c.x+gauss()*sd)),y:Math.min(.98,Math.max(.02,c.y+gauss()*sd))})}
+  return P}
+function randInit(P,k){const idx=[];while(idx.length<Math.min(k,P.length)){const i=Math.floor(rnd()*P.length);if(!idx.includes(i))idx.push(i)}return idx.map(i=>({x:P[i].x,y:P[i].y}))}
+function assign(P,M){let ch=0;const L=P.map((p,i)=>{let b=0,bd=Infinity;M.forEach((m,j)=>{const d=d2(p,m);if(d<bd){bd=d;b=j}});return b});return L}
+function update(P,M,L){return M.map((m,j)=>{let sx=0,sy=0,n=0;P.forEach((p,i)=>{if(L[i]===j){sx+=p.x;sy+=p.y;n++}});return n?{x:sx/n,y:sy/n}:{x:m.x,y:m.y}})}
+function sse(P,M,L){return P.reduce((s,p,i)=>s+d2(p,M[L[i]]),0)}
+function fullRun(P,k,maxIt=300){let M=randInit(P,k),L=assign(P,M),it=0;while(it<maxIt){const M2=update(P,M,L),L2=assign(P,M2);it++;M=M2;if(L2.every((v,i)=>v===L[i])){L=L2;break}L=L2}return{M,L,sse:sse(P,M,L),it}}
+
+const km={P:[],M:[],L:null,prev:null,phase:0,it:0,done:false,k:4};
+function kmReset(newData){if(newData)km.P=makeData();km.M=randInit(km.P,km.k);km.L=null;km.prev=null;km.phase=1;km.it=0;km.done=false;kmMsg('Step 1 done: '+km.k+' random points became the starting centroids (the large crosses).');kmDraw()}
+function kmMsg(t){$('kmMsg').textContent=t}
+function kmStepOnce(){
+  if(km.done){kmMsg('Converged. Press "New random start" to try a different start.');return false}
+  if(km.phase===1||km.phase===3){const L2=assign(km.P,km.M);const ch=km.L?L2.filter((v,i)=>v!==km.L[i]).length:km.P.length;
+    if(km.L&&ch===0){km.done=true;km.phase=4;kmMsg(`Converged after ${km.it} iterations: no point changed cluster. Final SSE ${f3(sse(km.P,km.M,km.L))}.`);kmDraw();return false}
+    km.L=L2;km.phase=2;km.prev=null;kmMsg(`Step 2: every point joined its nearest centroid${km.it?` (${ch} changed cluster)`:''}.`)}
+  else{km.prev=km.M;km.M=update(km.P,km.M,km.L);km.phase=3;km.it++;kmMsg(`Step 3: each centroid moved to the mean of its points (dashed trail). Iteration ${km.it}.`)}
+  kmDraw();return true}
+function kmDraw(){
+  const s=$('kmSvg'),W=s.clientWidth,H=s.clientHeight;if(!W)return;const pad=14,X=v=>pad+v*(W-2*pad),Y=v=>H-pad-v*(H-2*pad);let h='';
+  if(km.L&&km.phase===2)km.P.forEach((p,i)=>{const m=km.M[km.L[i]];h+=`<line x1="${X(p.x)}" y1="${Y(p.y)}" x2="${X(m.x)}" y2="${Y(m.y)}" stroke="${C(km.L[i])}" stroke-opacity=".22"/>`});
+  km.P.forEach((p,i)=>{h+=`<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="4.5" fill="${km.L?C(km.L[i]):'var(--mute)'}" fill-opacity="${km.L?.85:.45}"/>`});
+  if(km.prev)km.prev.forEach((m,j)=>{const n=km.M[j];h+=`<line x1="${X(m.x)}" y1="${Y(m.y)}" x2="${X(n.x)}" y2="${Y(n.y)}" stroke="var(--ink)" stroke-width="2" stroke-dasharray="4 4"/><circle cx="${X(m.x)}" cy="${Y(m.y)}" r="5" fill="none" stroke="var(--ink)" stroke-opacity=".5"/>`});
+  km.M.forEach((m,j)=>{const x=X(m.x),y=Y(m.y);h+=`<circle cx="${x}" cy="${y}" r="13" fill="var(--bg)" stroke="${C(j)}" stroke-width="3"/><path d="M${x-6} ${y-6}L${x+6} ${y+6}M${x+6} ${y-6}L${x-6} ${y+6}" stroke="${C(j)}" stroke-width="3" stroke-linecap="round"/>`});
+  s.innerHTML=h;
+  $('kmIt').textContent=km.it;$('kmN').textContent=km.P.length;$('kmSse').textContent=km.L?f3(sse(km.P,km.M,km.L)):'–';
+  const on=[0,1,2,1,3][km.phase];[...$('kmSteps').children].forEach((li,i)=>li.classList.toggle('on',i===on||(km.phase===4&&i===3)))}
+$('kmStep').onclick=kmStepOnce;
+$('kmRun').onclick=()=>{let g=0;while(kmStepOnce()&&g++<600);};
+$('kmInit').onclick=()=>kmReset(false);
+$('kmData').onclick=()=>{kmReset(true);labCache=null;if(ds==='lab')drawK()};
+$('kmK').oninput=e=>{km.k=+e.target.value;$('kmKv').textContent=km.k;kmReset(false);labCache=null;if(ds==='lab')drawK()};
+$('kmSvg').addEventListener('click',e=>{const s=$('kmSvg'),r=s.getBoundingClientRect(),pad=14;const x=(e.clientX-r.left-pad)/(r.width-2*pad),y=1-(e.clientY-r.top-pad)/(r.height-2*pad);if(x<0||x>1||y<0||y>1)return;km.P.push({x,y});if(km.L){km.L=assign(km.P,km.M);km.done=false;km.phase=2;km.prev=null}labCache=null;kmMsg('Point added. Keep stepping to see how the clusters adjust.');kmDraw()});
+observe($('kmSvg'),kmDraw);
+
+/* ---------- n_init ---------- */
+let niRuns=null;
+function niDraw(){const s=$('niSvg'),W=s.clientWidth,H=s.clientHeight;if(!W)return;
+  if(!niRuns){s.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="var(--mute)">Press "Run 20 starts"</text>`;return}
+  const v=niRuns.map(r=>r.sse),lo=Math.min(...v),hi=Math.max(...v),span=hi-lo||lo*.1||1,a=lo-span*.08,b=hi+span*.08,pl=16,pr=16,X=x=>pl+(x-a)/(b-a)*(W-pl-pr),ax=H-34;let h=`<line x1="${pl}" x2="${W-pr}" y1="${ax}" y2="${ax}" stroke="var(--line)" stroke-width="2"/>`;
+  const best=v.indexOf(lo);const seen={};
+  niRuns.forEach((r,i)=>{const key=Math.round(X(r.sse)/6);seen[key]=(seen[key]||0)+1;const y=ax-10-(seen[key]-1)*13;h+=`<circle cx="${X(r.sse)}" cy="${Math.max(8,y)}" r="5.5" fill="${i===best?'var(--red)':'var(--blue)'}" fill-opacity="${i===best?1:.55}"/>`});
+  h+=`<text x="${pl}" y="${H-10}">${f3(lo)}</text><text x="${W-pr}" y="${H-10}" text-anchor="end">${f3(hi)}</text><text x="${W/2}" y="${H-10}" text-anchor="middle" fill="var(--mute)">final SSE</text>`;s.innerHTML=h}
+$('niRun').onclick=()=>{niRuns=Array.from({length:20},()=>fullRun(km.P,km.k));const v=niRuns.map(r=>r.sse),lo=Math.min(...v),hi=Math.max(...v);const nb=v.filter(x=>x<=lo*1.001).length;
+  $('niMsg').textContent=lo>=hi*.999?`All 20 runs reached the same SSE (${f3(lo)}). Easy data: try "New data" or a bigger k in the lab.`:`${nb} of 20 runs found the lowest SSE, ${f3(lo)}. The worst ended at ${f3(hi)}, ${Math.round((hi/lo-1)*100)}% higher: a local minimum.`;$('niBest').disabled=false;niDraw()};
+$('niBest').onclick=()=>{if(!niRuns)return;const b=niRuns.reduce((a,r)=>r.sse<a.sse?r:a);km.M=b.M;km.L=b.L;km.prev=null;km.phase=4;km.done=true;km.it=b.it;kmMsg('This is the best of the 20 runs, the one KMeans keeps.');kmDraw();$('kmeans').scrollIntoView()};
+observe($('niSvg'),niDraw);
+
+/* ---------- digits centroids ---------- */
+{const order=R.maj.map((m,i)=>i).sort((a,b)=>R.maj[a].digit-R.maj[b].digit);
+ $('cents').innerHTML=order.map(i=>{const c=R.centroids[i],m=R.maj[i];return `<div class="cent"><div class="px" role="img" aria-label="Centroid of cluster ${i}">${c.map(v=>`<i style="background:color-mix(in srgb,var(--ink) ${Math.round(v*100)}%,var(--bg))"></i>`).join('')}</div><p>mostly <b>${m.digit}</b><br>${Math.round(m.purity*100)}% of ${m.size}</p></div>`}).join('')}
+
+/* ---------- elbow & silhouette ---------- */
+let ds='dig',labCache=null;
+function silhouette(P,L,k){let tot=0;const n=P.length;for(let i=0;i<n;i++){const sum=new Array(k).fill(0),cnt=new Array(k).fill(0);for(let j=0;j<n;j++){if(i===j)continue;const d=Math.sqrt(d2(P[i],P[j]));sum[L[j]]+=d;cnt[L[j]]++}
+  const own=L[i];if(cnt[own]===0)continue;const a=sum[own]/cnt[own];let b=Infinity;for(let c=0;c<k;c++)if(c!==own&&cnt[c])b=Math.min(b,sum[c]/cnt[c]);tot+=(b-a)/Math.max(a,b)}return tot/n}
+function labCurves(){if(labCache)return labCache;const bestRun=k=>{let b=null;for(let t=0;t<10;t++){const r=fullRun(km.P,k);if(!b||r.sse<b.sse)b=r}return b};
+  const sseK=[],silK=[];for(let k=1;k<=10;k++){const r=bestRun(k);sseK.push(r.sse);if(k>=2)silK.push(silhouette(km.P,r.L,k))}return labCache={sse:sseK,sil:silK}}
+function lineChart(svg,xs,ys,o){const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;const pl=W<520?46:58,pr=16,pt=16,pb=44;
+  let lo=Math.min(...ys),hi=Math.max(...ys);const sp=(hi-lo)||1;lo-=sp*.08;hi+=sp*.08;const X=x=>pl+(x-xs[0])/(xs[xs.length-1]-xs[0])*(W-pl-pr),Y=y=>pt+(hi-y)/(hi-lo)*(H-pt-pb);
+  let h='';for(let t=0;t<=4;t++){const v=lo+(hi-lo)*t/4,y=Y(v);h+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${pl-6}" y="${y+5}" text-anchor="end" font-size="13">${o.fmt(v)}</text>`}
+  xs.forEach((x,i)=>{if(W<520&&i%2&&x!==o.mark)return;h+=`<text x="${X(x)}" y="${H-pb+20}" text-anchor="middle" font-size="13">${x}</text>`});
+  h+=`<text x="${(pl+W-pr)/2}" y="${H-4}" text-anchor="middle" fill="var(--mute)" font-size="13">number of clusters k</text>`;
+  if(o.mark!=null){const i=xs.indexOf(o.mark);h+=`<line x1="${X(o.mark)}" x2="${X(o.mark)}" y1="${pt}" y2="${H-pb}" stroke="var(--red)" stroke-dasharray="4 4"/>`}
+  h+=`<polyline fill="none" stroke="var(--blue)" stroke-width="2.5" points="${xs.map((x,i)=>X(x)+','+Y(ys[i])).join(' ')}"/>`;
+  xs.forEach((x,i)=>{const m=x===o.mark;h+=`<circle cx="${X(x)}" cy="${Y(ys[i])}" r="${m?6.5:4}" fill="${m?'var(--red)':'var(--blue)'}"/>`});
+  if(o.mark!=null){const i=xs.indexOf(o.mark),x=X(o.mark),y=Y(ys[i]),right=x<W-pr-70;h+=`<text x="${right?x+10:x-10}" y="${o.labelBelow?Math.min(H-pb-8,y+26):Math.max(pt+14,y-14)}" text-anchor="${right?'start':'end'}" font-weight="600" fill="var(--red)">k = ${o.mark}</text>`}
+  svg.innerHTML=h}
+function drawK(){let sseX,sseY,silX,silY,em,sm;
+  if(ds==='dig'){sseX=[...Array(11)].map((_,i)=>i+1);sseY=R.sse;silX=[...Array(13)].map((_,i)=>i+2);silY=R.sil;em=9;sm=R.best_k_sil}
+  else{const c=labCurves();sseX=[...Array(10)].map((_,i)=>i+1);sseY=c.sse;silX=[...Array(9)].map((_,i)=>i+2);silY=c.sil;sm=silX[silY.indexOf(Math.max(...silY))];em=sm}
+  lineChart($('elSvg'),sseX,sseY,{fmt:v=>ds==='dig'?Math.round(v):v.toFixed(2),mark:em,labelBelow:true});
+  lineChart($('siSvg'),silX,silY,{fmt:v=>v.toFixed(3),mark:sm,labelBelow:false});
+  $('kNote').style.display=ds==='dig'?'':'none'}
+function setDs(v){ds=v;$('dsDig').setAttribute('aria-pressed',v==='dig');$('dsLab').setAttribute('aria-pressed',v==='lab');drawK()}
+$('dsDig').onclick=()=>setDs('dig');$('dsLab').onclick=()=>setDs('lab');
+observe($('elSvg'),drawK);
+
+/* ---------- agglomerative vs divisive mini ---------- */
+function miniTree(svg,up){const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;const xs=[.1,.28,.46,.7,.9].map(v=>v*W),lv=[H-24,H*.62,H*.4,H*.14];
+  const segs=[[0,1,1],[3,4,1],[.5,2,2],[1.25,3.5,3]];let h='';const mid=[(xs[0]+xs[1])/2,(xs[3]+xs[4])/2];const pos={0.5:mid[0],3.5:mid[1],1.25:(mid[0]+xs[2])/2};
+  const px=v=>pos[v]??xs[v];const bot=v=>v===.5||v===3.5?lv[1]:v===1.25?lv[2]:lv[0];
+  segs.forEach(([a,b,l],i)=>{h+=`<path d="M${px(a)} ${bot(a)}V${lv[l]}H${px(b)}V${bot(b)}" fill="none" stroke="${up?C(1):C(0)}" stroke-width="2.5"/>`});
+  xs.forEach(x=>{h+=`<circle cx="${x}" cy="${H-16}" r="6" fill="var(--ink)"/>`});
+  const ay=up?[H*.8,H*.2]:[H*.2,H*.8];h+=`<path d="M${W-8} ${ay[0]}V${ay[1]}" stroke="var(--mute)" stroke-width="2" marker-end="url(#ar${up?1:0})"/><defs><marker id="ar${up?1:0}" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--mute)"/></marker></defs>`;
+  svg.innerHTML=h}
+observe($('agSvg'),()=>miniTree($('agSvg'),true));observe($('dvSvg'),()=>miniTree($('dvSvg'),false));
+
+/* ---------- metrics ---------- */
+const mp={A:{x:8,y:3},B:{x:1,y:6}};let drag=null;
+function mCalc(){const {A,B}=mp;const e=Math.hypot(A.x-B.x,A.y-B.y),m=Math.abs(A.x-B.x)+Math.abs(A.y-B.y),na=Math.hypot(A.x,A.y),nb=Math.hypot(B.x,B.y);const cs=na&&nb?(A.x*B.x+A.y*B.y)/(na*nb):NaN;
+  $('vE').textContent=f3(e);$('vM').textContent=f3(m);$('vC').textContent=isNaN(cs)?'undefined':f3(1-cs);return {cs}}
+function mDraw(){const s=$('mSvg'),W=s.clientWidth,H=s.clientHeight;if(!W)return;const pad=34,sc=Math.min((W-2*pad)/10,(H-2*pad)/10),ox=(W-sc*10)/2,oy=H-(H-sc*10)/2,X=v=>ox+v*sc,Y=v=>oy-v*sc;const {A,B}=mp;let h='';
+  for(let i=0;i<=10;i++){h+=`<line x1="${X(i)}" x2="${X(i)}" y1="${Y(0)}" y2="${Y(10)}" stroke="var(--line)"/><line y1="${Y(i)}" y2="${Y(i)}" x1="${X(0)}" x2="${X(10)}" stroke="var(--line)"/>`}
+  h+=`<text x="${X(0)-6}" y="${Y(0)+18}" text-anchor="end" font-size="13">0</text><text x="${X(10)}" y="${Y(0)+20}" text-anchor="middle" font-size="13">x₁ = 10</text><text x="${X(0)-6}" y="${Y(10)+5}" text-anchor="end" font-size="13">10</text>`;
+  const cs=mCalc().cs;
+  h+=`<line x1="${X(0)}" y1="${Y(0)}" x2="${X(A.x)}" y2="${Y(A.y)}" stroke="var(--c0)" stroke-width="1.5" stroke-dasharray="3 4"/><line x1="${X(0)}" y1="${Y(0)}" x2="${X(B.x)}" y2="${Y(B.y)}" stroke="var(--c0)" stroke-width="1.5" stroke-dasharray="3 4"/>`;
+  if(!isNaN(cs)){const a1=Math.atan2(A.y,A.x),a2=Math.atan2(B.y,B.x),r=sc*1.4;const p1=[X(r/sc*Math.cos(a1)),Y(r/sc*Math.sin(a1))],p2=[X(r/sc*Math.cos(a2)),Y(r/sc*Math.sin(a2))];h+=`<path d="M${p1[0]} ${p1[1]}A${r} ${r} 0 0 ${a2>a1?0:1} ${p2[0]} ${p2[1]}" fill="none" stroke="var(--c0)" stroke-width="3"/>`;
+    const am=(a1+a2)/2;h+=`<text x="${X(2.1*Math.cos(am))}" y="${Y(2.1*Math.sin(am))+5}" fill="var(--c0)" font-weight="600">θ</text>`}
+  h+=`<path d="M${X(A.x)} ${Y(A.y)}H${X(B.x)}V${Y(B.y)}" fill="none" stroke="var(--c2)" stroke-width="3"/><line x1="${X(A.x)}" y1="${Y(A.y)}" x2="${X(B.x)}" y2="${Y(B.y)}" stroke="var(--c1)" stroke-width="3"/>`;
+  [['A',A],['B',B]].forEach(([n,p])=>{h+=`<circle class="dp" data-p="${n}" cx="${X(p.x)}" cy="${Y(p.y)}" r="13" fill="var(--ink)" style="cursor:grab"/><text x="${X(p.x)}" y="${Y(p.y)+5}" text-anchor="middle" fill="var(--bg)" stroke="none" font-weight="700" pointer-events="none">${n}</text>`});
+  s.innerHTML=h;s._map={ox,oy,sc}}
+function mSync(){$('ax').value=mp.A.x;$('ay').value=mp.A.y;$('bx').value=mp.B.x;$('by').value=mp.B.y}
+$('mSvg').addEventListener('pointerdown',e=>{const t=e.target.closest('.dp');if(!t)return;drag=t.dataset.p;$('mSvg').setPointerCapture(e.pointerId)});
+$('mSvg').addEventListener('pointermove',e=>{if(!drag)return;const s=$('mSvg'),r=s.getBoundingClientRect(),m=s._map;const x=Math.round(((e.clientX-r.left-m.ox)/m.sc)*2)/2,y=Math.round(((m.oy-(e.clientY-r.top))/m.sc)*2)/2;mp[drag]={x:Math.min(10,Math.max(0,x)),y:Math.min(10,Math.max(0,y))};mSync();mDraw()});
+$('mSvg').addEventListener('pointerup',()=>{drag=null});
+['ax','ay','bx','by'].forEach(id=>$(id).addEventListener('input',()=>{const v=k=>Math.min(10,Math.max(0,+$(k).value||0));mp.A={x:v('ax'),y:v('ay')};mp.B={x:v('bx'),y:v('by')};mDraw()}));
+observe($('mSvg'),mDraw);
+
+/* ---------- linkage ---------- */
+let lk='single',lc=null;
+const LDESC={single:{n:'Single',t:'min',body:'Merges on the <b>shortest</b> distance over all pairs, one point from each cluster: <code>min d(x<sub>r₁</sub><sup>(i)</sup>, x<sub>r₂</sub><sup>(j)</sup>)</code>. Two clusters count as close if any two members are close, so it can chain along thin, stretched shapes.'},
+complete:{n:'Complete',t:'max',body:'Uses the <b>longest</b> distance over all pairs, the two furthest members: <code>max d(x<sub>r₁</sub><sup>(i)</sup>, x<sub>r₂</sub><sup>(j)</sup>)</code>. HAC then merges the pair of clusters whose furthest members are closest, which favours compact clusters.'},
+average:{n:'Average',t:'mean',body:'Averages the distance over <b>every</b> pair: <code>(1 / |r₁||r₂|) ΣΣ d(x<sub>r₁</sub><sup>(i)</sup>, x<sub>r₂</sub><sup>(j)</sup>)</code>. A middle ground between single and complete.'},
+ward:{n:"Ward's",t:'Σ d²',body:'The notebook defines it with squared distances: <code>ΣΣ ‖x<sub>r₁</sub><sup>(i)</sup> − x<sub>r₂</sub><sup>(j)</sup>‖²</code>, shown here. In SciPy and scikit-learn, Ward merges the pair of clusters that raises the total within-cluster sum of squares the least, the same quantity K-means minimises. It works with Euclidean distance only.'}};
+function lMake(){const mk=(cx,cy,n)=>Array.from({length:n},()=>({x:cx+gauss()*.7,y:cy+gauss()*.7}));lc={a:mk(2.6+rnd()*.8,3+rnd()*4,3+Math.floor(rnd()*2)),b:mk(6.6+rnd()*.8,3+rnd()*4,3+Math.floor(rnd()*2))}}
+function lVals(){const pairs=[];lc.a.forEach((p,i)=>lc.b.forEach((q,j)=>pairs.push({i,j,d:Math.sqrt(d2(p,q))})));const ds=pairs.map(p=>p.d);
+  return {pairs,single:Math.min(...ds),complete:Math.max(...ds),average:ds.reduce((s,v)=>s+v,0)/ds.length,ward:ds.reduce((s,v)=>s+v*v,0)}}
+function lDraw(){const v=lVals();$('ltab').innerHTML=['single','complete','average','ward'].map(k=>`<button aria-pressed="${k===lk}" data-k="${k}"><span>${LDESC[k].n} (${LDESC[k].t})</span><b>${f2(v[k])}</b></button>`).join('');
+  const s=$('lSvg'),W=s.clientWidth,H=s.clientHeight;if(!W)return;const sc=Math.min(W/10,H/10),ox=(W-sc*10)/2,oy=(H+sc*10)/2,X=x=>ox+x*sc,Y=y=>oy-y*sc;let h='';
+  const minP=v.pairs.reduce((a,p)=>p.d<a.d?p:a),maxP=v.pairs.reduce((a,p)=>p.d>a.d?p:a);
+  const show=lk==='single'?[minP]:lk==='complete'?[maxP]:v.pairs;
+  show.forEach(p=>{const a=lc.a[p.i],b=lc.b[p.j],strong=show.length===1;h+=`<line x1="${X(a.x)}" y1="${Y(a.y)}" x2="${X(b.x)}" y2="${Y(b.y)}" stroke="var(--ink)" stroke-width="${strong?3:1.3}" stroke-opacity="${strong?1:.4}"/>`});
+  if(show.length===1){const p=show[0],a=lc.a[p.i],b=lc.b[p.j];h+=`<text x="${(X(a.x)+X(b.x))/2}" y="${(Y(a.y)+Y(b.y))/2-10}" text-anchor="middle" font-weight="700">${f2(p.d)}</text>`}
+  [['a',0],['b',1]].forEach(([k,c])=>{const cx=lc[k].reduce((s,p)=>s+p.x,0)/lc[k].length,cy=lc[k].reduce((s,p)=>s+p.y,0)/lc[k].length;const r=Math.max(...lc[k].map(p=>Math.hypot(p.x-cx,p.y-cy)))+.55;
+    h+=`<circle cx="${X(cx)}" cy="${Y(cy)}" r="${r*sc}" fill="${C(c)}" fill-opacity=".07" stroke="${C(c)}" stroke-dasharray="5 5"/><text x="${X(cx)}" y="${Y(cy)-r*sc-8}" text-anchor="middle" fill="${C(c)}" font-weight="600">r${c?'₂':'₁'}</text>`;
+    lc[k].forEach(p=>{h+=`<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="7" fill="${C(c)}"/>`})});
+  s.innerHTML=h;
+  $('lText').innerHTML=`<h3>${LDESC[lk].n} linkage</h3><p>${LDESC[lk].body}</p><p class="note">Here: ${v.pairs.length} pairs (${lc.a.length} × ${lc.b.length}). Single ${f2(v.single)}, complete ${f2(v.complete)}, average ${f2(v.average)}. Single ≤ average ≤ complete always holds.</p>`}
+$('ltab').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;lk=b.dataset.k;lDraw()});
+$('lShuf').onclick=()=>{lMake();lDraw()};
+lMake();observe($('lSvg'),lDraw);
+
+/* ---------- toy HAC ---------- */
+const TX=[[8,3],[5,3],[6,4],[1,6],[2,8]];
+function hac(P,method){const n=P.length,D={},size={},mem={};let act=[];
+  for(let i=0;i<n;i++){D[i]={};size[i]=1;mem[i]=[i];act.push(i)}
+  for(let i=0;i<n;i++)for(let j=0;j<n;j++)D[i][j]=Math.hypot(P[i][0]-P[j][0],P[i][1]-P[j][1]);
+  const merges=[],snaps=[];let id=n;
+  while(act.length>1){let best=null;for(let x=0;x<act.length;x++)for(let y=x+1;y<act.length;y++){const a=act[x],b=act[y],d=D[a][b];if(!best||d<best.d-1e-12)best={a,b,d}}
+    snaps.push({act:[...act],D:act.map(a=>act.map(b=>a===b?0:D[a][b])),mem:act.map(a=>mem[a]),best});
+    const {a,b,d}=best,na=size[a],nb=size[b];D[id]={};
+    act.forEach(w=>{if(w===a||w===b)return;const nw=size[w],da=D[a][w],db=D[b][w];let v;
+      if(method==='single')v=Math.min(da,db);else if(method==='complete')v=Math.max(da,db);else if(method==='average')v=(na*da+nb*db)/(na+nb);
+      else v=Math.sqrt(((na+nw)*da*da+(nb+nw)*db*db-nw*d*d)/(na+nb+nw));D[id][w]=v;D[w][id]=v});
+    size[id]=na+nb;mem[id]=[...mem[a],...mem[b]];merges.push([Math.min(a,b),Math.max(a,b),d,na+nb]);act=act.filter(w=>w!==a&&w!==b);act.push(id);id++}
+  snaps.push({act:[...act],D:[[0]],mem:act.map(a=>mem[a]),best:null});return {merges,snaps,mem}}
+window.__hac=hac;
+let tState={src:'norm',link:'ward',step:0,res:null,P:null};
+function tCompute(){const P=tState.src==='norm'?TX.map(([a,b])=>{const n=Math.hypot(a,b);return [a/n,b/n]}):TX.map(p=>[...p]);tState.P=P;tState.res=hac(P,tState.link);tState.step=Math.min(tState.step,4)}
+function label(m){return m.length===1?String(m[0]):'{'+[...m].sort().join(',')+'}'}
+function tData(){$('tData').innerHTML=TX.map((p,i)=>`<tr><td>${i}</td><td>${p[0]}</td><td>${p[1]}</td><td style="white-space:nowrap">(${R.scaledX[i][0].toFixed(3)}, ${R.scaledX[i][1].toFixed(3)})</td></tr>`).join('')}
+function groupsAt(step){return tState.res.snaps[step].mem}
+function tScatter(){const s=$('tSvg'),W=s.clientWidth,H=s.clientHeight;if(!W)return;const norm=tState.src==='norm',max=norm?1.1:10,pad=36,sc=Math.min((W-2*pad)/max,(H-2*pad)/max),ox=Math.max(pad,(W-sc*max)/2),oy=H-pad,X=v=>ox+v*sc,Y=v=>oy-v*sc;let h='';
+  h+=`<line x1="${X(0)}" y1="${Y(0)}" x2="${X(max)}" y2="${Y(0)}" stroke="var(--mute)"/><line x1="${X(0)}" y1="${Y(0)}" x2="${X(0)}" y2="${Y(max)}" stroke="var(--mute)"/><text x="${X(max)}" y="${Y(0)+20}" text-anchor="end" font-size="13">x₁</text><text x="${X(0)-8}" y="${Y(max)+4}" text-anchor="end" font-size="13">x₂</text>`;
+  if(norm)h+=`<path d="M${X(1)} ${Y(0)}A${sc} ${sc} 0 0 0 ${X(0)} ${Y(1)}" fill="none" stroke="var(--line)" stroke-width="2" stroke-dasharray="5 5"/><text x="${X(.72)}" y="${Y(.72)-8}" fill="var(--mute)" font-size="13">unit circle</text>`;
+  const G=groupsAt(tState.step);
+  G.forEach((m,gi)=>{if(m.length>1){const pts=m.map(i=>tState.P[i]);const cx=pts.reduce((s,p)=>s+p[0],0)/pts.length,cy=pts.reduce((s,p)=>s+p[1],0)/pts.length;const r=Math.max(...pts.map(p=>Math.hypot(p[0]-cx,p[1]-cy)))*sc+16;h+=`<circle cx="${X(cx)}" cy="${Y(cy)}" r="${r}" fill="${C(gi+1)}" fill-opacity=".1" stroke="${C(gi+1)}" stroke-width="2"/>`}});
+  G.forEach((m,gi)=>m.forEach(i=>{const p=tState.P[i];h+=`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="7" fill="${m.length>1?C(gi+1):'var(--ink)'}"/><text x="${X(p[0])+11}" y="${Y(p[1])-9}" font-weight="600">${i}</text>`}));
+  s.innerHTML=h}
+function leafOrder(){const {merges}=tState.res,n=5;const ch={};merges.forEach((m,i)=>ch[n+i]=[m[0],m[1]]);const out=[];const walk=v=>v<n?out.push(v):(walk(ch[v][0]),walk(ch[v][1]));walk(n+merges.length-1);return out}
+function cutHeight(){const hs=tState.res.merges.map(m=>m[2]),k=tState.step;const top=hs[3]*1.12;if(k===0)return hs[0]/2;if(k===4)return (hs[3]+top)/2;return (hs[k-1]+hs[k])/2}
+function tDendro(){const s=$('dSvg'),W=s.clientWidth,H=s.clientHeight;if(!W)return;const {merges}=tState.res,n=5,top=merges[3][2]*1.12,pl=W<520?44:56,pr=14,pt=14,pb=34;const Y=v=>pt+(1-v/top)*(H-pt-pb);
+  const ord=leafOrder(),xs={};ord.forEach((l,i)=>xs[l]=pl+(i+.5)*(W-pl-pr)/n);const ys={};for(let i=0;i<n;i++)ys[i]=0;let h='';
+  for(let t=0;t<=4;t++){const v=top*t/4;h+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${pl-6}" y="${Y(v)+5}" text-anchor="end" font-size="13">${v.toFixed(top<3?2:1)}</text>`}
+  merges.forEach((m,i)=>{const id=n+i;xs[id]=(xs[m[0]]+xs[m[1]])/2;ys[id]=m[2];const done=i<tState.step,next=i===tState.step;
+    h+=`<path d="M${xs[m[0]]} ${Y(ys[m[0]])}V${Y(m[2])}H${xs[m[1]]}V${Y(ys[m[1]])}" fill="none" stroke="${done?'var(--blue)':next?'var(--red)':'var(--mute)'}" stroke-width="${done?3:2}" ${done?'':'stroke-dasharray="5 5"'} stroke-opacity="${done||next?1:.45}"/>`;
+    if(done||next)h+=`<text x="${xs[id]}" y="${Y(m[2])-7}" text-anchor="middle" font-size="13" fill="${done?'var(--ink)':'var(--red)'}">${f3(m[2])}</text>`});
+  ord.forEach(l=>{h+=`<text x="${xs[l]}" y="${H-10}" text-anchor="middle" font-weight="600">${l}</text>`});
+  const ch=cutHeight();h+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(ch)}" y2="${Y(ch)}" stroke="var(--red)" stroke-width="2"/>`;
+  s.innerHTML=h;$('cut').value=Math.round(ch/top*1000);$('cutV').textContent=f3(ch);const k=5-tState.step;$('cutK').textContent=k+(k===1?' cluster':' clusters')}
+function tMatrix(){const sn=tState.res.snaps[tState.step];if(!sn.best){$('mat').innerHTML='';$('mTitle').textContent='Distance matrix';$('tMsg').textContent='Everything is in one cluster. The dendrogram is complete; cut it lower to get more clusters.';return}
+  const labs=sn.mem.map(label);let bi=sn.act.indexOf(sn.best.a),bj=sn.act.indexOf(sn.best.b);
+  $('mTitle').textContent=`${tState.link} linkage distances, step ${tState.step+1} of 4`;
+  $('mat').innerHTML=`<table class="mat"><thead><tr><th></th>${labs.map(l=>`<th>${esc(l)}</th>`).join('')}</tr></thead><tbody>${sn.D.map((r,i)=>`<tr><th>${esc(labs[i])}</th>${r.map((v,j)=>`<td class="${(i===bi&&j===bj)||(i===bj&&j===bi)?'min':''}">${i===j?'–':f3(v)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  $('tMsg').textContent=`Smallest entry: ${labs[bi]} and ${labs[bj]} at ${f3(sn.best.d)}. These merge next.${tState.link==='ward'?' (SciPy reports Ward distances on this scale, so they match its dendrogram heights.)':''}`}
+function tAll(){tScatter();tDendro();tMatrix();$('tBack').disabled=tState.step===0;$('tNext').disabled=tState.step===4}
+$('tNext').onclick=()=>{if(tState.step<4){tState.step++;tAll()}};$('tBack').onclick=()=>{if(tState.step>0){tState.step--;tAll()}};
+$('tSrc').onchange=e=>{tState.src=e.target.value;tCompute();tAll()};$('tLink').onchange=e=>{tState.link=e.target.value;tCompute();tAll()};
+$('cut').addEventListener('input',e=>{const top=tState.res.merges[3][2]*1.12,h=e.target.value/1000*top;tState.step=tState.res.merges.filter(m=>m[2]<=h).length;tScatter();tMatrix();
+  const s=$('dSvg');tDendro();$('cut').value=e.target.value;$('cutV').textContent=f3(h);
+  const pt=14,pb=34,H=s.clientHeight;const line=s.querySelector('line[stroke="var(--red)"]');if(line){const y=pt+(1-h/top)*(H-pt-pb);line.setAttribute('y1',y);line.setAttribute('y2',y)}$('tBack').disabled=tState.step===0;$('tNext').disabled=tState.step===4});
+tCompute();tData();observe($('tSvg'),tScatter);observe($('dSvg'),()=>{tDendro();tMatrix()});
+
+/* ---------- quiz ---------- */
+const Q=[
+['In the notebook, what does <code>n_init=50</code> do?',['Runs 50 assign/update iterations','Runs K-means 50 times from different random starts and keeps the lowest-SSE result','Creates 50 clusters','Initialises centroids 50 units apart'],1,'K-means can get stuck in a local minimum, so it is run n_init times and the run with the lowest SSE (inertia) is kept. The iteration cap is max_iter.'],
+['Which <code>KMeans</code> attribute holds the SSE used for the elbow plot?',['<code>labels_</code>','<code>cluster_centers_</code>','<code>inertia_</code>','<code>n_iter_</code>'],2,'inertia_ is the sum of squared distances from each point to its assigned centroid.'],
+['What does <code>load_digits()</code> return?',['70,000 images of 28×28 pixels','1797 images of 8×8 pixels, values 0–16','1797 images of 28×28 pixels, values 0–255','10 images, one per digit'],1,'1797 images across 10 classes (about 180 each), each 8×8 = 64 features with values 0 to 16.'],
+['Why does <code>cluster_centers.reshape(10, 8, 8)</code> give images?',['K-means stores images separately','Each centroid is the mean of 64-pixel vectors, so it is itself a 64-pixel image','reshape draws the digits','It converts labels to pixels'],1,'A centroid lives in the same 64-dimensional space as the data, so it can be shown as an 8×8 "average digit".'],
+['The silhouette loop uses <code>range(2, 15)</code>. Why not start at 1?',['k = 1 is too slow','The silhouette score needs at least two clusters to compare with','sklearn starts counting at 2','k = 1 always scores 1'],1,'b, the distance to the nearest other cluster, does not exist with one cluster. That is also why the notebook adds 2 to np.argmax.'],
+['<code>np.argmax(sil_coef_digits) + 2</code> printed 9. What does that mean?',['Index 9 of the list had the highest score','k = 9 gave the highest silhouette score','The 9th digit was clustered best','SSE was 9'],1,'argmax returns the index of the highest score; the list starts at k = 2, so index 7 means k = 9.'],
+['For points (8, 3) and (1, 6), what is the Manhattan distance?',['√58 ≈ 7.62','10','4','58'],1,'|8 − 1| + |3 − 6| = 7 + 3 = 10. The Euclidean distance is √(49 + 9) ≈ 7.62.'],
+['Two vectors point the same way but one is twice as long. Their cosine distance is:',['1','0','2','It depends on their length'],1,'cos θ = 1 for parallel vectors, so 1 − cos θ = 0. Cosine distance ignores length.'],
+['Single linkage measures the distance between two clusters as:',['The distance between their centroids','The largest distance over all cross pairs','The smallest distance over all cross pairs','The average over all cross pairs'],2,'Single = min, complete = max, average = mean over all |r₁||r₂| pairs.'],
+['Which statement about hierarchical agglomerative clustering is right?',['It starts with all data in one cluster and splits it','It starts with each point as its own cluster and merges the closest pair repeatedly','It needs k before it starts','It moves centroids each iteration'],1,'Agglomerative is bottom-up. The top-down version, which splits, is divisive clustering.'],
+['In the toy dataset, which two points merge first under every linkage?',['0 and 1','1 and 2','3 and 4','0 and 2'],1,'(5, 3) and (6, 4) are √2 ≈ 1.414 apart in the raw data, the closest pair; after normalize(X) they are also the closest pair.'],
+['What does <code>normalize(X)</code> do in the HAC notebook?',['Scales each column to [0, 1]','Scales each row to unit length','Subtracts the mean','Sorts the points'],1,'sklearn.preprocessing.normalize scales each sample (row) to L2 length 1 by default. MinMaxScaler is the one that scales columns.'],
+['In <code>pipeline[-1].cluster_centers_</code>, what is <code>pipeline[-1]</code>?',['The MinMaxScaler','The fitted KMeans step','The last data row','The final cluster label'],1,'Indexing a Pipeline returns a step; -1 is the last one, here the KMeans model.'],
+['On a dendrogram, cutting with a horizontal line at some height gives:',['The SSE','One cluster for each vertical line the cut crosses','The number of features','The best linkage'],1,'Each branch the cut line crosses is one cluster. Cutting just below the top merge gives 2 clusters.']
+];
+let ans={};
+function qRender(){$('qs').innerHTML=Q.map((q,i)=>`<div class="q${ans[i]!=null?' done':''}" data-i="${i}"><h3>${i+1}. ${q[0]}</h3><div class="opts">${q[1].map((o,j)=>{let c='';if(ans[i]!=null){if(j===q[2])c='ok';else if(j===ans[i])c='no'}return `<button data-j="${j}" class="${c}" ${ans[i]!=null?'disabled':''}>${o}</button>`}).join('')}</div><p class="ex"><b>${ans[i]===q[2]?'Right.':'Not quite.'}</b> ${q[3]}</p></div>`).join('');
+  const done=Object.keys(ans).length,ok=Object.entries(ans).filter(([i,a])=>Q[i][2]===a).length;$('score').textContent=`${ok} / ${done}`+(done===Q.length?' done':'')}
+$('qs').addEventListener('click',e=>{const b=e.target.closest('button[data-j]');if(!b)return;const i=+b.closest('.q').dataset.i;if(ans[i]!=null)return;ans[i]=+b.dataset.j;qRender()});
+$('qReset').onclick=()=>{ans={};qRender()};
+$('cpy').onclick=async()=>{try{await navigator.clipboard.writeText($('allcode').textContent);$('cpy').textContent='Copied'}catch(e){$('cpy').textContent='Select and copy'}setTimeout(()=>$('cpy').textContent='Copy',1800)};
+
+kmReset(true);qRender();
+}
+</script>
+</body>
+</html>
